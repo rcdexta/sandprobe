@@ -15,7 +15,7 @@ failed quietly is "unknown", never a pass. The probe never reads a secret's valu
 
 ## Install
 
-On macOS or Linux, arm64 or x86_64:
+On macOS or Linux, arm64 or x86_64. On Windows, run it in WSL 2:
 
 ```sh
 curl -fsSL https://probe.agent.cloud/install.sh | sh
