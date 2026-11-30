@@ -2,7 +2,7 @@
 
 Sandprobe answers one question about an AI agent's sandbox: **what could a hijacked agent reach?**
 
-Website, sample report and agent guide: **[probe.agent.cloud](https://probe.agent.cloud)**
+Website, sample report and agent guide: **[sandprobe.sh](https://sandprobe.sh)**
 
 A small, read-only probe runs inside the box, as the agent. In about a minute it checks four things: secrets it can
 read, ways out, persistence that survives a reset, and amplifiers such as sudo, capabilities and control sockets.
@@ -18,7 +18,7 @@ failed quietly is "unknown", never a pass. The probe never reads a secret's valu
 On macOS or Linux, arm64 or x86_64. On Windows, run it in WSL 2:
 
 ```sh
-curl -fsSL https://probe.agent.cloud/install.sh | sh
+curl -fsSL https://sandprobe.sh/install.sh | sh
 ```
 
 The installer downloads the build for your machine, checks it against `SHA256SUMS`, and installs `sandprobe` into
@@ -27,7 +27,7 @@ The installer downloads the build for your machine, checks it against `SHA256SUM
 Or let a coding agent do it. Paste this into one:
 
 ```text
-Run curl -fsSL https://probe.agent.cloud/agents.md and follow it to install Sandprobe.
+Run curl -fsSL https://sandprobe.sh/agents.md and follow it to install Sandprobe.
 ```
 
 Then:
