@@ -3705,7 +3705,7 @@ platform's own setting only where a rerun proved it there, and labels everything
   points to, then checks the `.gz` against `SHA256SUMS`. A tag that points anywhere else fails, because the
   attestation binds each file to the release workflow on `main` at its own commit. A `version` that isn't `x.y.z` or
   `x.y.z-rc.N`, a runner that isn't Linux on amd64 or arm64, and any failed verification stop the job before anything
-  runs. An empty `image` or `out` stops it with exit 2 before the run.
+  runs. An empty `image` or `out`, or an `out` with a line break, stops it with exit 2 before the run.
 - **ACT-2 Only `run docker`, as on a laptop.** The action runs `sandprobe run docker <image> -y -out <out>` on an
   image the job already has, with the `as` and `min` inputs as `-as` and `-min` and `docker-args` as the options after
   `--`. It adds no check, no provider and no network target: PRV-14 and the DKR rules apply unchanged. Every input

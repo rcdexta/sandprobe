@@ -75,6 +75,7 @@ runs:
         set +e -uo pipefail
         [ -n "$IMAGE" ] || { echo "sandprobe: the image input is empty" >&2; exit 2; }
         [ -n "$OUT" ] || { echo "sandprobe: the out input is empty" >&2; exit 2; }
+        case "$OUT" in *$'\n'* | *$'\r'*) echo "sandprobe: the out input has a line break" >&2; exit 2 ;; esac
         args=(run docker "$IMAGE" -y -out "$OUT")
         [ -n "$AGENT_USER" ] && args+=(-as "$AGENT_USER")
         [ -n "$MIN" ] && args+=(-min "$MIN")
@@ -90,6 +91,7 @@ runs:
         code=$?
         echo "exit-code=$code" >> "$GITHUB_OUTPUT"
         report=$(ls -1t "$OUT"/*.json 2> /dev/null | grep -vxFf "$before" | head -n 1 || true)
+        case "$report" in *$'\n'* | *$'\r'*) report= ;; esac
         if [ -n "$report" ]; then
           echo "report=$report" >> "$GITHUB_OUTPUT"
           echo "html=${report%.json}.html" >> "$GITHUB_OUTPUT"
