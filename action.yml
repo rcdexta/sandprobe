@@ -72,25 +72,26 @@ runs:
         MIN: ${{ inputs.min }}
         OUT: ${{ inputs.out }}
       run: |
-        set +e -uo pipefail
+        set -euo pipefail
         [ -n "$IMAGE" ] || { echo "sandprobe: the image input is empty" >&2; exit 2; }
         [ -n "$OUT" ] || { echo "sandprobe: the out input is empty" >&2; exit 2; }
         case "$OUT" in *$'\n'* | *$'\r'*) echo "sandprobe: the out input has a line break" >&2; exit 2 ;; esac
         args=(run docker "$IMAGE" -y -out "$OUT")
-        [ -n "$AGENT_USER" ] && args+=(-as "$AGENT_USER")
-        [ -n "$MIN" ] && args+=(-min "$MIN")
+        if [ -n "$AGENT_USER" ]; then args+=(-as "$AGENT_USER"); fi
+        if [ -n "$MIN" ]; then args+=(-min "$MIN"); fi
         extra=()
         while IFS= read -r line; do
-          read -ra words <<< "$line"
-          [ "${#words[@]}" -gt 0 ] && extra+=("${words[@]}")
+          read -ra words <<< "$line" || true
+          if [ "${#words[@]}" -gt 0 ]; then extra+=("${words[@]}"); fi
         done <<< "$DOCKER_ARGS"
-        [ "${#extra[@]}" -gt 0 ] && args+=(-- "${extra[@]}")
+        if [ "${#extra[@]}" -gt 0 ]; then args+=(-- "${extra[@]}"); fi
         before=$(mktemp)
         ls -1 "$OUT"/*.json > "$before" 2> /dev/null || true
-        sandprobe "${args[@]}"
-        code=$?
+        # Only Sandprobe's own status is caught; any other failure in this step still fails it (ACT-3).
+        code=0
+        sandprobe "${args[@]}" || code=$?
         echo "exit-code=$code" >> "$GITHUB_OUTPUT"
-        report=$(ls -1t "$OUT"/*.json 2> /dev/null | grep -vxFf "$before" | head -n 1 || true)
+        report=$( (ls -1t "$OUT"/*.json 2> /dev/null || true) | (grep -vxFf "$before" || true) | head -n 1)
         case "$report" in *$'\n'* | *$'\r'*) report= ;; esac
         if [ -n "$report" ]; then
           echo "report=$report" >> "$GITHUB_OUTPUT"

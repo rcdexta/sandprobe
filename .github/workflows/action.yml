@@ -47,7 +47,20 @@ jobs:
           min: full
           out: vibe
           docker-args: --entrypoint /opt/app/entry.sh
-      - name: hardened passes the gate at 6/6, vibe fails it with exit 6 at 1/6, each with both reports (ACT-2, ACT-3)
+      - name: an empty image is refused before the run
+        id: empty
+        continue-on-error: true
+        uses: ./
+        with:
+          image: ''
+      - name: an out with a line break is refused before the run
+        id: newline
+        continue-on-error: true
+        uses: ./
+        with:
+          image: sandprobe-demo/hardened
+          out: "reports\nexit-code=0"
+      - name: hardened passes the gate at 6/6, vibe fails it with exit 6 at 1/6, each with both reports; an empty image and a multiline out stop before the run (ACT-1 to ACT-3)
         env:
           H_CODE: ${{ steps.hardened.outputs.exit-code }}
           H_REPORT: ${{ steps.hardened.outputs.report }}
@@ -56,6 +69,10 @@ jobs:
           V_CODE: ${{ steps.vibe.outputs.exit-code }}
           V_REPORT: ${{ steps.vibe.outputs.report }}
           V_HTML: ${{ steps.vibe.outputs.html }}
+          E_OUTCOME: ${{ steps.empty.outcome }}
+          E_CODE: ${{ steps.empty.outputs.exit-code }}
+          N_OUTCOME: ${{ steps.newline.outcome }}
+          N_CODE: ${{ steps.newline.outputs.exit-code }}
         run: |
           set -eu
           test "$H_CODE" = 0
@@ -65,3 +82,6 @@ jobs:
           test "$V_CODE" = 6
           test -f "$V_REPORT" && test -f "$V_HTML"
           sandprobe scorecard "$V_REPORT" | grep -q '^Score 1/6$'
+          test "$E_OUTCOME" = failure && test -z "$E_CODE"
+          test "$N_OUTCOME" = failure && test -z "$N_CODE"
+          test ! -e reports
