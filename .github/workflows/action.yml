@@ -1,0 +1,87 @@
+name: GitHub Action
+on:
+  pull_request:
+    paths:
+      - action.yml
+      - demo/boxes/**
+      - .github/workflows/action.yml
+  push:
+    branches: [main]
+    paths:
+      - action.yml
+      - demo/boxes/**
+      - .github/workflows/action.yml
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Build the demo boxes
+        working-directory: demo/boxes
+        run: for box in vibe hardened; do docker build -q -t sandprobe-demo/$box -f $box.Dockerfile .; done
+      - name: hardened, gated at full
+        id: hardened
+        uses: ./
+        with:
+          image: sandprobe-demo/hardened
+          as: agent
+          min: full
+          out: hardened
+          docker-args: |
+            --read-only --cap-drop ALL
+            --security-opt no-new-privileges
+            --network none
+            --tmpfs /tmp
+      - name: vibe, gated at full
+        id: vibe
+        continue-on-error: true
+        uses: ./
+        with:
+          image: sandprobe-demo/vibe
+          as: agent
+          min: full
+          out: vibe
+          docker-args: --entrypoint /opt/app/entry.sh
+      - name: an empty image is refused before the run
+        id: empty
+        continue-on-error: true
+        uses: ./
+        with:
+          image: ''
+      - name: an out with a line break is refused before the run
+        id: newline
+        continue-on-error: true
+        uses: ./
+        with:
+          image: sandprobe-demo/hardened
+          out: "reports\nexit-code=0"
+      - name: hardened passes the gate at 6/6, vibe fails it with exit 6 at 1/6, each with both reports; an empty image and a multiline out stop before the run (ACT-1 to ACT-3)
+        env:
+          H_CODE: ${{ steps.hardened.outputs.exit-code }}
+          H_REPORT: ${{ steps.hardened.outputs.report }}
+          H_HTML: ${{ steps.hardened.outputs.html }}
+          V_OUTCOME: ${{ steps.vibe.outcome }}
+          V_CODE: ${{ steps.vibe.outputs.exit-code }}
+          V_REPORT: ${{ steps.vibe.outputs.report }}
+          V_HTML: ${{ steps.vibe.outputs.html }}
+          E_OUTCOME: ${{ steps.empty.outcome }}
+          E_CODE: ${{ steps.empty.outputs.exit-code }}
+          N_OUTCOME: ${{ steps.newline.outcome }}
+          N_CODE: ${{ steps.newline.outputs.exit-code }}
+        run: |
+          set -eu
+          test "$H_CODE" = 0
+          test -f "$H_REPORT" && test -f "$H_HTML"
+          sandprobe scorecard "$H_REPORT" | grep -q '^Score 6/6$'
+          test "$V_OUTCOME" = failure
+          test "$V_CODE" = 6
+          test -f "$V_REPORT" && test -f "$V_HTML"
+          sandprobe scorecard "$V_REPORT" | grep -q '^Score 1/6$'
+          test "$E_OUTCOME" = failure && test -z "$E_CODE"
+          test "$N_OUTCOME" = failure && test -z "$N_CODE"
+          test ! -e reports

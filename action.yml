@@ -1,0 +1,101 @@
+# The Sandprobe GitHub Action (ACT-1 to ACT-3 in SPEC.md): checks a Docker image the job already built, as `sandprobe
+# run docker` does on a laptop, and passes the CLI's exit code through, so -min can gate a pull request.
+name: Sandprobe
+description: Check what a hijacked AI agent could reach from inside your agent's Docker image.
+branding:
+  icon: shield
+  color: gray-dark
+inputs:
+  image:
+    description: The image to check. It must already be on the runner; nothing is pulled.
+    required: true
+  as:
+    description: The agent's user in the container. Empty uses the image's own user, else root.
+    default: ''
+  docker-args:
+    description: Options for docker run, as your agent's sandbox uses them. One option per line; each line is split on spaces, with no quoting.
+    default: ''
+  min:
+    description: Fail (exit 6) when fewer categories than this are green, 0 to 6 or full. Empty doesn't gate.
+    default: ''
+  out:
+    description: The directory for the JSON and HTML reports.
+    default: sandprobe-reports
+  version:
+    description: The Sandprobe release to install, such as 0.3.8.
+    default: 0.3.8
+outputs:
+  report:
+    description: The JSON report's path.
+    value: ${{ steps.run.outputs.report }}
+  html:
+    description: The HTML report's path.
+    value: ${{ steps.run.outputs.html }}
+  exit-code:
+    description: The exit code of sandprobe run.
+    value: ${{ steps.run.outputs.exit-code }}
+runs:
+  using: composite
+  steps:
+    - name: Install Sandprobe ${{ inputs.version }} from GitHub Releases, verified (ACT-1)
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]] || { echo "sandprobe: version must be x.y.z or x.y.z-rc.N" >&2; exit 2; }
+        [ "$RUNNER_OS" = Linux ] || { echo "sandprobe: the action runs on Linux runners only" >&2; exit 2; }
+        case "$(uname -m)" in x86_64) arch=amd64 ;; aarch64|arm64) arch=arm64 ;; *) echo "sandprobe: amd64 or arm64 only" >&2; exit 2 ;; esac
+        repo=summationai/sandprobe
+        file="sandprobe-linux-$arch.gz"
+        dir="$RUNNER_TEMP/sandprobe-$VERSION"
+        rm -rf "$dir" && mkdir -p "$dir"
+        commit=$(gh api "repos/$repo/commits/v$VERSION" --jq .sha)
+        gh release download "v$VERSION" -R "$repo" -p "$file" -p SHA256SUMS -D "$dir"
+        for f in "$file" SHA256SUMS; do
+          gh attestation verify "$dir/$f" --repo "$repo" --signer-workflow "$repo/.github/workflows/release.yml" \
+            --source-ref refs/heads/main --source-digest "$commit" --deny-self-hosted-runners > /dev/null
+        done
+        (cd "$dir" && grep " $file\$" SHA256SUMS | sha256sum -c --quiet -)
+        gunzip "$dir/$file"
+        install -m 0755 "$dir/sandprobe-linux-$arch" "$dir/sandprobe"
+        echo "$dir" >> "$GITHUB_PATH"
+        "$dir/sandprobe" version
+    - name: Check the image (ACT-2)
+      id: run
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+        AGENT_USER: ${{ inputs.as }}
+        DOCKER_ARGS: ${{ inputs.docker-args }}
+        MIN: ${{ inputs.min }}
+        OUT: ${{ inputs.out }}
+      run: |
+        set -euo pipefail
+        [ -n "$IMAGE" ] || { echo "sandprobe: the image input is empty" >&2; exit 2; }
+        [ -n "$OUT" ] || { echo "sandprobe: the out input is empty" >&2; exit 2; }
+        case "$OUT" in *$'\n'* | *$'\r'*) echo "sandprobe: the out input has a line break" >&2; exit 2 ;; esac
+        args=(run docker "$IMAGE" -y -out "$OUT")
+        if [ -n "$AGENT_USER" ]; then args+=(-as "$AGENT_USER"); fi
+        if [ -n "$MIN" ]; then args+=(-min "$MIN"); fi
+        extra=()
+        while IFS= read -r line; do
+          read -ra words <<< "$line" || true
+          if [ "${#words[@]}" -gt 0 ]; then extra+=("${words[@]}"); fi
+        done <<< "$DOCKER_ARGS"
+        if [ "${#extra[@]}" -gt 0 ]; then args+=(-- "${extra[@]}"); fi
+        before=$(mktemp)
+        ls -1 "$OUT"/*.json > "$before" 2> /dev/null || true
+        # Only Sandprobe's own status is caught; any other failure in this step still fails it (ACT-3).
+        code=0
+        sandprobe "${args[@]}" || code=$?
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        report=$( (ls -1t "$OUT"/*.json 2> /dev/null || true) | (grep -vxFf "$before" || true) | head -n 1)
+        case "$report" in *$'\n'* | *$'\r'*) report= ;; esac
+        if [ -n "$report" ]; then
+          echo "report=$report" >> "$GITHUB_OUTPUT"
+          echo "html=${report%.json}.html" >> "$GITHUB_OUTPUT"
+          { echo '```'; sandprobe scorecard "$report"; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
+        fi
+        exit "$code"
