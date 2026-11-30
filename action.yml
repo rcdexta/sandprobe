@@ -72,7 +72,9 @@ runs:
         MIN: ${{ inputs.min }}
         OUT: ${{ inputs.out }}
       run: |
-        set -uo pipefail
+        set +e -uo pipefail
+        [ -n "$IMAGE" ] || { echo "sandprobe: the image input is empty" >&2; exit 2; }
+        [ -n "$OUT" ] || { echo "sandprobe: the out input is empty" >&2; exit 2; }
         args=(run docker "$IMAGE" -y -out "$OUT")
         [ -n "$AGENT_USER" ] && args+=(-as "$AGENT_USER")
         [ -n "$MIN" ] && args+=(-min "$MIN")

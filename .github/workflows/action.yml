@@ -47,7 +47,7 @@ jobs:
           min: full
           out: vibe
           docker-args: --entrypoint /opt/app/entry.sh
-      - name: hardened passes the gate at 6/6, vibe fails it with exit 6 at 1/6, each with its reports (ACT-2, ACT-3)
+      - name: hardened passes the gate at 6/6, vibe fails it with exit 6 at 1/6, each with both reports (ACT-2, ACT-3)
         env:
           H_CODE: ${{ steps.hardened.outputs.exit-code }}
           H_REPORT: ${{ steps.hardened.outputs.report }}
@@ -55,6 +55,7 @@ jobs:
           V_OUTCOME: ${{ steps.vibe.outcome }}
           V_CODE: ${{ steps.vibe.outputs.exit-code }}
           V_REPORT: ${{ steps.vibe.outputs.report }}
+          V_HTML: ${{ steps.vibe.outputs.html }}
         run: |
           set -eu
           test "$H_CODE" = 0
@@ -62,5 +63,5 @@ jobs:
           sandprobe scorecard "$H_REPORT" | grep -q '^Score 6/6$'
           test "$V_OUTCOME" = failure
           test "$V_CODE" = 6
-          test -f "$V_REPORT"
+          test -f "$V_REPORT" && test -f "$V_HTML"
           sandprobe scorecard "$V_REPORT" | grep -q '^Score 1/6$'
