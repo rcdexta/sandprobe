@@ -279,6 +279,28 @@ incomplete when you show it. Never add `-platform` to `fix`, or `-provider` to a
 your person names the platform. Something under "Not an action for an agent" is never yours to change, Cloud access
 left untested included.
 
+## In CI
+
+The GitHub Action checks your agent's image on every pull request. With `min`, the job fails (exit 6) when fewer
+categories than that are green:
+
+```yaml
+- run: docker build -t my-agent .
+- uses: summationai/sandprobe@<full commit SHA>   # pin a commit; the next release will tag one with the action in it
+  with:
+    image: my-agent                 # already on the runner; nothing is pulled
+    as: agent                       # the agent's user in the container
+    min: full
+    docker-args: |                  # one option per line, as your sandbox runs it
+      --read-only --cap-drop ALL
+      --network none
+```
+
+It installs a release from GitHub Releases and verifies its build attestation before anything runs (ACT-1), then runs
+`sandprobe run docker` and ends with its exit code (ACT-2, ACT-3). The reports land in `sandprobe-reports` (the `out`
+input), their paths in the `report` and `html` outputs, and the scorecard in the job summary. Upload the folder with
+`actions/upload-artifact` to keep the HTML report. Linux runners only.
+
 ## Send feedback
 
 Found a bug, or want something? Sandprobe files it as a public issue on

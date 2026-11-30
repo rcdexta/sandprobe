@@ -3697,6 +3697,24 @@ platform's own setting only where a rerun proved it there, and labels everything
   a callback already in progress may observe BrokenPipeError when the fake remote has ended. No delayed write
   may target a descriptor reused by another subprocess. This changes test ownership only, never bridge behavior.
 
+## GitHub Action, 30 November 2026
+
+- **ACT-1 A verified install.** `action.yml`, at the repository root, installs the release its `version` input
+  names, only from this repository's GitHub Releases and never from the website. Before anything runs, it verifies
+  the runner's `.gz` and `SHA256SUMS` as REL-3 says, with `--source-digest` set to the commit the tag `v<version>`
+  points to, then checks the `.gz` against `SHA256SUMS`. A tag that points anywhere else fails, because the
+  attestation binds each file to the release workflow on `main` at its own commit. A `version` that isn't `x.y.z` or
+  `x.y.z-rc.N`, a runner that isn't Linux on amd64 or arm64, and any failed verification stop the job before anything
+  runs.
+- **ACT-2 Only `run docker`, as on a laptop.** The action runs `sandprobe run docker <image> -y -out <out>` on an
+  image the job already has, with the `as` and `min` inputs as `-as` and `-min` and `docker-args` as the options after
+  `--`. It adds no check, no provider and no network target: PRV-14 and the DKR rules apply unchanged. Every input
+  reaches the shell through the environment, never through expression text in the script, and `docker-args` lines
+  split on whitespace with no quoting, globbing or expansion.
+- **ACT-3 The exit code passes through.** The step ends with the CLI's own exit code, also given as the `exit-code`
+  output. The new report's paths are the `report` and `html` outputs, and its scorecard goes to the job summary; a
+  failed summary never changes the exit code.
+
 ## Tests
 
 Every test here runs on public data. Tests that need a saved report use `demo/reports` and `test/reports`, which
@@ -3705,6 +3723,7 @@ provider runs stay with the operators' records (AGENTS rule 9), not in this repo
 
 | Extension rule | Tests |
 | --- | --- |
+| ACT-1 to ACT-3 | `.github/workflows/action.yml`, on pull requests and pushes to `main` that touch the action or the demo boxes: builds the demo `vibe` and `hardened` boxes and runs the action on each with `min: full`, installing its default release through ACT-1's verification; `hardened` exits 0 at 6/6 and `vibe` exits 6 at 1/6, each with its JSON report (and `hardened` its HTML) at the paths the outputs give |
 | FIX-1 to FIX-8 | `internal/fix/fix_test.go`: every red-capable catalog check is the trigger of exactly one action and every Docker and Modal claim is a catalog check; the Modal rounds, built in memory, rank from direct checks only, `block-network` then `run-as-user` (its side effects under `may_also_clear`) on round 0 and `protect-home` first on round 1, with no Modal action claiming SEC-2 or AMP-3; `run-as-user` is never offered without AMP-2's finding (`demo/reports/vibe.json`, `regressed.json`); a capability unknown joins only `run-as-user`, decided from the identity's capability sets, and a report whose reasons lie about TWN-4 ranks exactly as one whose reasons don't; a root box whose SEC-3 is red keeps `remove-credential-files` beside `run-as-user`, and on Modal so do SEC-5's, PER-2's and AMP-8.sys's own actions, each side effect only under `may_also_clear` and outside rank and could-turn-green; general advice is the catalog's sentence, never the report's; Cloud access skipped by default is "not an action for an agent", never an action, and no output names `-provider`, `-provider-endpoints` or "terms"; a report whose every string carries ESC, bidi, newline and shell payloads gives text and JSON with none of them. `cmd/sandprobe/fix_test.go`: flags, `-platform` only on `run exec` reports and only from the list, exit codes (5 for an invalid run as an invalid run writes it, and for `test/reports/canary-down.json`, incomplete, with its plan, `complete: false` and its unknown IDs), the saved-report note, 80 columns, a hostile `run.provider` |
 | FIX-9 | `cmd/sandprobe/fix_docker_test.go` `TestFixLoopDocker`, with `SANDPROBE_FIXTURES=1` |
 | FIX-4 with PRV-17 | `cmd/sandprobe/fix_test.go` `TestFixDeclaredProvider` (a `sandprobe/5` report declaring `modal`, through `host.Plan` and the grader) and, with `SANDPROBE_FIXTURES=1`, `fix_docker_test.go` `TestFixDeclaredProviderDocker` (`run exec -provider modal -no-canary` into a local container): the report loads, reads out of five, lists Cloud access nowhere, takes its platform only from `-platform` (none, `docker` or `modal`), and never says `-provider`, `-platform` or "declared" |
