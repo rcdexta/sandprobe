@@ -270,6 +270,10 @@ and the image rebuilt without the key. Read that 6/6 for what it is:
   own process running, they find it. The loop then reaches 6/6 in five rounds too, with the container's processes as
   another user (`--user 1001:1001`) and the agent through `-as agent` in place of `--user 1000:1000 --cap-drop ALL`.
 
+Each fix says where it goes: in the image, or in how the box starts. If you deploy the image with other settings
+than `run docker` used, such as a Kubernetes `securityContext`, see
+[docs/image-or-runtime.md](docs/image-or-runtime.md) to grade the box as you deploy it.
+
 **For agents:** run, then `sandprobe fix <report.json> -o json`, and show your person the top action: its title, the
 checks, the setting and its costs. Apply it to the sandbox's own config or code only with their OK; never apply a
 change without it. Rerun into a new `-out` folder, `sandprobe compare` the two reports and tell your person its score line and

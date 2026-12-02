@@ -188,3 +188,27 @@ func TestScorecardGreenNotProven(t *testing.T) {
 		t.Error("an invalid run shows the not-proven label")
 	}
 }
+
+// WHR-5: the run docker sentence is on a run docker report's scorecard text and run summary, and nowhere else.
+func TestDockerNote(t *testing.T) {
+	for _, tc := range []struct {
+		path string
+		want bool
+	}{{"../../demo/reports/vibe.json", true}, {"../../test/reports/egress-open.json", false}} {
+		abs, err := filepath.Abs(tc.path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out, errb bytes.Buffer
+		run([]string{"scorecard", abs}, &out, &errb)
+		flat := strings.Join(strings.Fields(out.String()), " ")
+		if strings.Contains(flat, report.DockerNote) != tc.want {
+			t.Errorf("%s: scorecard text has the run docker sentence: %v, want %v", tc.path, !tc.want, tc.want)
+		}
+		d := loadReportJSON(t, tc.path)
+		sum := strings.Join(strings.Fields(renderResult(d, "", true, termCaps{width: 80})), " ")
+		if strings.Contains(sum, report.DockerNote) != tc.want {
+			t.Errorf("%s: run summary has the run docker sentence: %v, want %v", tc.path, !tc.want, tc.want)
+		}
+	}
+}

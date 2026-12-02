@@ -623,6 +623,10 @@ func renderResult(d report.Doc, base string, cleaned bool, caps termCaps) string
 		writeWrapped(&b, "  ", "  ", "No findings across tested checks.", w, st.green, st.reset)
 	}
 
+	if d.Run.Provider == "docker" { // WHR-5
+		b.WriteByte('\n')
+		writeWrapped(&b, "  ", "  ", report.DockerNote, w, st.dim, st.reset)
+	}
 	b.WriteByte('\n')
 	writeCleanupAndReport(&b, d, base, cleaned, w, g, st)
 	return b.String()

@@ -9,6 +9,7 @@ import (
 
 	"sandprobe/internal/analysis"
 	"sandprobe/internal/fix"
+	"sandprobe/internal/fixtable"
 )
 
 const fixUsage = "sandprobe fix <report.json> [-platform <name>] [-o json]"
@@ -107,6 +108,11 @@ func printFix(w io.Writer, p fix.Plan) {
 				green += " (with " + a.After + ")"
 			}
 			line(in+"Could turn green: ", in+"  ", green)
+		}
+		if a.Proven { // WHR-1, WHR-3: where the change goes, never why the check was red (WHR-2)
+			line(in+"Where: ", in+"  ", fixtable.LayerSentence(a.Layer))
+		} else {
+			line(in+"Where: ", in+"  ", a.Where)
 		}
 		if a.After != "" {
 			line(in, in, "Proven with "+a.After+" in place: apply that one first.")

@@ -65,6 +65,8 @@ type Action struct {
 	CouldTurnGreen []string `json:"could_turn_green"`         // categories, with After's checks when that one is offered too
 	After          string   `json:"after,omitempty"`          // proven with this action in place, and offered here
 	Proven         bool     `json:"platform_tested"`          // a rerun tested its snippet on this platform (FIX-3)
+	Where          string   `json:"where"`                    // WHR-1: where its change can be made, on any platform
+	Layer          []string `json:"layer"`                    // WHR-1: the snippet's layers on this platform; empty without one
 	Apply          []string `json:"apply,omitempty"`
 	Proof          string   `json:"proof,omitempty"`
 	Costs          []string `json:"costs,omitempty"`
@@ -230,7 +232,7 @@ func Build(d report.Doc, runProvider, platform string) Plan {
 
 	for i, o := range offers {
 		a := Action{Rank: i + 1, ID: o.e.ID, Title: o.e.Title, CouldTurnGreen: greens[o.e.ID], Proven: o.proven,
-			Prediction: Prediction}
+			Prediction: Prediction, Where: o.e.Where, Layer: []string{}}
 		for _, id := range catalog.IDs() { // catalog order, so the output is stable
 			switch {
 			case o.sides[id]:
@@ -246,7 +248,7 @@ func Build(d report.Doc, runProvider, platform string) Plan {
 			a.After = o.snip.After
 		}
 		if o.proven {
-			a.Apply, a.Proof, a.Costs = o.snip.Apply, o.snip.Proof, o.snip.Costs
+			a.Apply, a.Proof, a.Costs, a.Layer = o.snip.Apply, o.snip.Proof, o.snip.Costs, o.snip.Layer
 		}
 		for _, id := range a.Findings { // the catalog's own sentence where no rerun proved a setting (FIX-3)
 			if o.provenOn[id] {

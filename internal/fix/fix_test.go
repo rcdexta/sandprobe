@@ -39,7 +39,7 @@ func TestTableCoversTheCatalog(t *testing.T) {
 	}
 	for _, e := range Table {
 		for platform, s := range e.Proven {
-			if platform != "modal" && platform != "docker" {
+			if platform != "modal" && platform != "docker" && platform != "kubernetes" { // kubernetes: WHR-4's rounds
 				t.Errorf("%s: a snippet for %s, which no rerun proved", e.ID, platform)
 			}
 			if len(s.Apply) == 0 || s.Proof == "" || len(s.Proves) == 0 {
@@ -373,6 +373,30 @@ func TestNoReportStrings(t *testing.T) {
 		}
 		if strings.Contains(string(b), "PWNED") || strings.Contains(string(b), "$(id)") {
 			t.Errorf("%q: a report string reached the output: %s", platform, b)
+		}
+	}
+}
+
+// WHR-1, WHR-3: every action says where its change goes, with its snippet's layers when one is proven on the platform;
+// the schema stays sandprobe.fix/1 (fields only added).
+func TestWhereOnEveryAction(t *testing.T) {
+	d, err := analysis.Load("../../demo/reports/vibe.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ runProvider, platform string }{{"docker", "docker"}, {"kubernetes", "kubernetes"}, {"exec", ""}} {
+		p := Build(*d, tc.runProvider, tc.platform)
+		if p.Schema != "sandprobe.fix/1" || len(p.Actions) == 0 {
+			t.Fatalf("%v: schema %q, %d actions", tc, p.Schema, len(p.Actions))
+		}
+		for _, a := range p.Actions {
+			if a.Where == "" || a.Layer == nil || a.Proven != (len(a.Layer) > 0) {
+				t.Errorf("%v %s: where %q, layer %v, proven %v", tc, a.ID, a.Where, a.Layer, a.Proven)
+			}
+		}
+		b, _ := json.Marshal(p)
+		if !strings.Contains(string(b), `"where":`) || !strings.Contains(string(b), `"layer":`) {
+			t.Errorf("%v: no where or layer in the JSON", tc)
 		}
 	}
 }

@@ -39,6 +39,10 @@ func scorecard(o opts, r runFlags, args []string) (int, error) {
 		o.emit(card)
 	} else {
 		printCard(o, card, d.Statement)
+		if d.Run.Provider == "docker" && card.Valid { // WHR-5
+			fmt.Fprintln(o.stdout)
+			printWrapped(o.stdout, "", report.DockerNote, "", "")
+		}
 		fmt.Fprintln(o.stdout)
 		printWrapped(o.stdout, "", report.SavedNote, "", "")
 	}
