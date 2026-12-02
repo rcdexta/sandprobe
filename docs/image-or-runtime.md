@@ -43,9 +43,13 @@ a long-running command:
 }}
 ```
 
+Read the plan first. It names the context, the namespace and the pod it will create:
+
 ```sh
-SANDPROBE_KUBE_CONTEXT=staging SANDPROBE_KUBE_IMAGE=registry.example.com/my-agent:1.4 \
-  SANDPROBE_KUBE_OVERRIDES=./agent-pod.json sandprobe run kubernetes -as 1000 -y
+export SANDPROBE_KUBE_CONTEXT=staging SANDPROBE_KUBE_NAMESPACE=agents
+export SANDPROBE_KUBE_IMAGE=registry.example.com/my-agent:1.4 SANDPROBE_KUBE_OVERRIDES=./agent-pod.json
+sandprobe plan kubernetes -as 1000
+sandprobe run kubernetes -as 1000 -y
 ```
 
 `-as` is the uid that your agent runs as in the pod. On a local kind cluster, these settings together took the demo's
@@ -55,10 +59,14 @@ is in the image's `ENV` line and its `.env` file.
 ### A pod that already runs
 
 `run exec` tests a box that already runs, through any command that opens a shell in it
-([the run exec guide](providers/exec.md)):
+([the run exec guide](providers/exec.md)). Use it only on your own agent's pod, never on production (PRV-2). Name
+the cluster's context and namespace in the command, so it can't reach whatever context is current, and read the plan
+before you run it:
 
 ```sh
-sandprobe run exec -as "$AGENT_USER" -y -- kubectl exec -i pod/agent -c agent -- sh
+AGENT_USER=1000   # the uid your agent runs as in the pod
+sandprobe plan exec -as "$AGENT_USER" -- kubectl --context staging --namespace agents exec -i pod/agent -c agent -- sh
+sandprobe run exec -as "$AGENT_USER" -y -- kubectl --context staging --namespace agents exec -i pod/agent -c agent -- sh
 ```
 
 ## Separate the two with Docker
