@@ -6,7 +6,7 @@ import (
 	"sandprobe/internal/fixtable"
 )
 
-// DockerNote is WHR-5's one fixed sentence on every rendering of a run docker report: what run docker grades. The
+// DockerNote is WHR-5's one fixed sentence on every rendering of a valid run docker report: what run docker grades. The
 // report doesn't keep the person's docker options (FIX-7), so it never says which ones a run had.
 const DockerNote = "run docker grades the image as this run started it: with the docker run options given, or " +
 	"Docker's defaults where none were given (the image's own user, often root; default capabilities; a writable root " +
