@@ -21,6 +21,9 @@ their build attestations are on [GitHub Releases](https://github.com/summationai
   that could get past that refusal (TWN-5). Some boxes that read green there before now read unknown.
 - `sandprobe gaps <report.json>` plans what is left to measure, offline: each gap is policy, not applicable, unprovable
   or bridgeable, with exact totals.
+- A managed assessment that stops during collection now keeps a private, versioned `collection-failure.json` that
+  records only fixed failure labels and `assessment_available: false`. It is never a report or a pass, and it changes
+  no provider call or cleanup.
 - A guide for [GKE Agent Sandbox](docs/providers/gke-agent-sandbox.md): `run exec` through `kubectl exec`, from 0.3.8.
   It says what one sandbox made from Google's example showed, and why a NetworkPolicy's dropped traffic reads unproven.
 
