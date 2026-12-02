@@ -282,6 +282,7 @@ var audit = []use{
 	{".sign-note", "color", text, "bg"},
 	{".fixit", "color", text, "bg"},
 	{".fixit b", "color", text, "bg"},
+	{".where-note", "color", text, "bg"},
 	{".cid", "color", text, "bg"},
 	{".ctag", "color", text, "bg"},
 	{"details.more", "border-bottom", decoration, "bg"},

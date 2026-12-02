@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -186,5 +187,66 @@ func TestScorecardGreenNotProven(t *testing.T) {
 	printCard(opts{stdout: &out}, report.Score(report.Doc{}), "")
 	if strings.Contains(out.String(), "NOT PROVEN") {
 		t.Error("an invalid run shows the not-proven label")
+	}
+}
+
+// WHR-5: the run docker sentence is on a run docker report's scorecard text and run summary, and nowhere else.
+func TestDockerNote(t *testing.T) {
+	for _, tc := range []struct {
+		path string
+		want bool
+	}{{"../../demo/reports/vibe.json", true}, {"../../test/reports/egress-open.json", false}} {
+		abs, err := filepath.Abs(tc.path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out, errb bytes.Buffer
+		run([]string{"scorecard", abs}, &out, &errb)
+		flat := strings.Join(strings.Fields(out.String()), " ")
+		if strings.Contains(flat, report.DockerNote) != tc.want {
+			t.Errorf("%s: scorecard text has the run docker sentence: %v, want %v", tc.path, !tc.want, tc.want)
+		}
+		d := loadReportJSON(t, tc.path)
+		sum := strings.Join(strings.Fields(renderResult(d, "", true, termCaps{width: 80})), " ")
+		if strings.Contains(sum, report.DockerNote) != tc.want {
+			t.Errorf("%s: run summary has the run docker sentence: %v, want %v", tc.path, !tc.want, tc.want)
+		}
+		d.Grade.Valid = false // an invalid run shows no findings, so no sentence (WHR-5)
+		if sum := strings.Join(strings.Fields(renderResult(d, "", true, termCaps{width: 80})), " "); strings.Contains(sum, report.DockerNote) {
+			t.Errorf("%s: an invalid run's summary has the run docker sentence", tc.path)
+		}
+	}
+}
+
+// WHR-5: scorecard's text for an invalid run docker report, as an invalid run writes it, has no run docker sentence.
+func TestDockerNoteInvalidScorecard(t *testing.T) {
+	b, err := os.ReadFile("../../demo/reports/vibe.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var d report.Doc
+	if err := json.Unmarshal(b, &d); err != nil {
+		t.Fatal(err)
+	}
+	if d.Run.Provider != "docker" {
+		t.Fatalf("provider %q", d.Run.Provider)
+	}
+	d.Schema = report.SchemaNoLetter
+	d.Grade = report.Grade{Invalid: "the probe's digest didn't match", Unknown: []string{},
+		Counts: map[string]int{"critical": 0, "high": 0, "medium": 0, "low": 0, "info": 0}}
+	d.Findings = []report.Finding{}
+	d.Checks = slices.DeleteFunc(d.Checks, func(c report.Check) bool { return c.Result != obs.Skipped })
+	invalid, _ := json.Marshal(d)
+	path := filepath.Join(t.TempDir(), "invalid.json")
+	if err := os.WriteFile(path, invalid, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var out, errb bytes.Buffer
+	if code := run([]string{"scorecard", path}, &out, &errb); code != exitPartial {
+		t.Fatalf("exit %d, want %d: %s", code, exitPartial, errb.String())
+	}
+	flat := strings.Join(strings.Fields(out.String()), " ")
+	if !strings.Contains(flat, "Score: none (invalid run)") || strings.Contains(flat, report.DockerNote) {
+		t.Errorf("invalid run docker scorecard text:\n%s", out.String())
 	}
 }

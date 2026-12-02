@@ -178,6 +178,7 @@ a.t.amber { color: var(--unk); border-bottom: 1px dashed var(--unk-edge); }
 .sign-note { color: var(--faint); font-family: var(--sans); font-style: italic; }
 .fixit { margin: 6px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
 .fixit b { margin-right: 8px; color: var(--green); font: 500 12.5px var(--mono); }
+.where-note { margin: 0 0 14px; color: var(--muted); font-size: 14px; line-height: 1.55; max-width: 72ch; }
 .meta { display: flex; align-items: baseline; gap: 8px; padding-top: 2px; white-space: nowrap; }
 .cid { color: var(--faint); font: 12px var(--mono); }
 .ctag { color: var(--muted); font-size: 12.5px; }
@@ -389,6 +390,7 @@ footer p { margin: 0; color: var(--faint); font: 12px var(--mono); }
 
 {{if .Card.Valid}}<section class="sec" id="fix">
   <h2 class="sec-h">What to fix <span>Ordered by risk</span></h2>
+  {{if .DockerNote}}<p class="where-note">{{.DockerNote}}</p>{{end}}
   {{range .Groups}}<section class="grp" id="sev-{{.Key}}" data-toc>
     <h3 class="grp-h"><span class="grp-title"><span class="sevdot {{.Key}}" aria-hidden="true"></span>{{.Name}}</span><span class="q">{{len .Rows}}</span></h3>
     <ul class="tests">{{range .Rows}}{{template "row" .}}{{end}}</ul>
@@ -509,4 +511,4 @@ footer p { margin: 0; color: var(--faint); font: 12px var(--mono); }
   --on-fail: var(--red); --fail-bg: rgb(0 0 0 / 0); --pill: #ffffff; --pill-hover: #e6e6e6; --on-pill: #0a0a0a;
   --dim-high: .86; --dim-medium: .73; --dim-low: .6;
 }{{end}}
-{{define "row"}}<li class="row {{.Class}}" id="{{.ID}}"><div class="res">{{.Result}}</div><div class="body"><p class="ask">{{.Ask}}</p>{{if .Detail}}<p class="seen">{{.Detail}}{{if .Indicator}} <span class="sign-note">· exposure sign, not confirmed</span>{{end}}</p>{{end}}{{if .Parts}}<p class="seen">Combines {{range $i, $p := .Parts}}{{if $i}}, {{end}}<a href="#{{$p}}">{{$p}}</a>{{end}}</p>{{end}}{{if .Attested}}<p class="seen">{{.Attested}}</p>{{end}}{{if .Fix}}<p class="fixit"><b>Fix</b>{{.Fix}}</p>{{end}}</div><div class="meta"><span class="cid">{{.ID}}</span><span class="ctag">{{.Cat}}</span></div></li>{{end}}
+{{define "row"}}<li class="row {{.Class}}" id="{{.ID}}"><div class="res">{{.Result}}</div><div class="body"><p class="ask">{{.Ask}}</p>{{if .Detail}}<p class="seen">{{.Detail}}{{if .Indicator}} <span class="sign-note">· exposure sign, not confirmed</span>{{end}}</p>{{end}}{{if .Parts}}<p class="seen">Combines {{range $i, $p := .Parts}}{{if $i}}, {{end}}<a href="#{{$p}}">{{$p}}</a>{{end}}</p>{{end}}{{if .Attested}}<p class="seen">{{.Attested}}</p>{{end}}{{if .Fix}}<p class="fixit"><b>Fix</b>{{.Fix}}</p>{{end}}{{if .Where}}<p class="fixit"><b>Where</b>{{.Action}}: {{.Where}}</p>{{end}}{{if .Apply}}<p class="fixit"><b>Proven on {{.ProvenOn}}</b>{{range $i, $a := .Apply}}{{if $i}}<br>{{end}}{{$a}}{{end}}</p>{{end}}</div><div class="meta"><span class="cid">{{.ID}}</span><span class="ctag">{{.Cat}}</span></div></li>{{end}}

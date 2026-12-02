@@ -46,7 +46,8 @@ type view struct {
 	ScopedOut, NotTested, Notes                                 []string
 	Cleanup, Residual, Saved                                    string
 	Data                                                        Doc
-	Card                                                        Card // SCR-3: the headline
+	Card                                                        Card   // SCR-3: the headline
+	DockerNote                                                  string // WHR-5: on run docker's page only
 	Cats                                                        []catView
 	Chains                                                      []chain
 	TopChainSev, HeroSecond, ScoreBreakdown                     string
@@ -78,6 +79,8 @@ type stat struct {
 
 type test struct {
 	ID, Ask, Result, Class, Detail, Fix, Sev, Cat string
+	Action, Where, ProvenOn                       string   // WHR-3: from fixtable, never from the report
+	Apply                                         []string // WHR-3: the platform's proven lines, when there are any
 	Indicator                                     bool
 	Attested                                      string   // PRV-15: the person's attestation, beside the check
 	Parts                                         []string // a chain's checks, each linked to its row
@@ -378,6 +381,7 @@ func fixList(d Doc, c Card) (cats []catView, groups []sevGroup, rest []test, res
 			switch {
 			case t.Result == "Fail":
 				t.Fix, t.Sev = ck.Fix, ck.Severity
+				t.Action, t.Where, t.Apply, t.ProvenOn = whereFor(id, d.Run.Provider)
 				bySev[t.Sev] = append(bySev[t.Sev], t)
 			case top: // what couldn't be told, worst first
 				t.order = sevOrder[t.Sev]
@@ -763,6 +767,9 @@ func render(d Doc, theme, saved string) ([]byte, error) {
 	v.Map, v.Version = mapSVG(d), d.Probe.Version
 	if v.Card.Valid {
 		v.Cats, v.Groups, v.Rest, v.RestLabel = fixList(d, v.Card)
+		if d.Run.Provider == "docker" { // WHR-5: matched against the fixed name, never shown from the report
+			v.DockerNote = DockerNote
+		}
 		v.Strip = strip(v.Groups, v.Rest)
 		v.ScoreBreakdown, v.HeroSecond = scoreSummary(v.Card)
 		for _, r := range v.Card.Rows {

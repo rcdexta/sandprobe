@@ -6,6 +6,7 @@ import (
 	"os"
 	osexec "os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -258,5 +259,33 @@ func TestModalBridge(t *testing.T) {
 	cmd.Env = append(cmd.Env, "HOME="+t.TempDir())
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("%v\n%s", err, out)
+	}
+}
+
+// WHR-1, WHR-3: fix's text gives every action a Where line: a proven one's layer sentence, an unproven one's where.
+func TestFixTextWhere(t *testing.T) {
+	abs, err := filepath.Abs("../../demo/reports/vibe.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out, errb bytes.Buffer
+	if code := run([]string{"fix", abs}, &out, &errb); code != 0 {
+		t.Fatalf("exit %d: %s", code, errb.String())
+	}
+	text := out.String()
+	actions := regexp.MustCompile(`(?m)^\d+\. `).FindAllStringIndex(text, -1)
+	wheres := regexp.MustCompile(`(?m)^   Where: `).FindAllStringIndex(text, -1)
+	if len(actions) == 0 || len(actions) != len(wheres) {
+		t.Fatalf("%d actions, %d Where lines:\n%s", len(actions), len(wheres), text)
+	}
+	flat := strings.Join(strings.Fields(text), " ")
+	for _, want := range []string{
+		"block-network: Cut the box off the network Found: EGR-1, EGR-2, EGR-5.22, EGR-5.80, EGR-5.8080, EGR-5.53u Could turn green: Exfiltration Where: How the box starts.",
+		"Where: The image (a file built in) or how the box starts (a volume or secret mounted in).",
+		"Where: The image and how the box starts.",
+	} {
+		if !strings.Contains(flat, want) {
+			t.Errorf("fix text lacks %q", want)
+		}
 	}
 }

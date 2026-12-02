@@ -46,6 +46,9 @@ The pod carries `activeDeadlineSeconds: 3600`, so it stops on its own if cleanup
 through its UID, as a precondition, so no other pod can be deleted. If the plan's context, API server, namespace or
 cluster settings change during the run, every later call refuses.
 
+To grade your own image with your agent's `securityContext`, and to see which red results came from how the box
+starts, see [Image or runtime?](../image-or-runtime.md).
+
 ### Who the probe runs as: `-as`
 
 `-as` takes the user your agent really runs as in the pod: a name, or a numeric uid. It doesn't switch users.
