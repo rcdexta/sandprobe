@@ -3,8 +3,24 @@
 Every release lists what changed for someone using Sandprobe. Dates are in Pacific Time. Each release's files and
 their build attestations are on [GitHub Releases](https://github.com/summationai/sandprobe/releases).
 
-## Unreleased
+## 0.3.9 (2026-12-01)
 
+- Each fix now says where it goes: in the image, in how the box starts, or in the platform's own settings. The report
+  page shows a **Where** line under every failing check, and the proven setting for the report's platform when a rerun
+  proved one. `sandprobe fix` gives the same, with `where` and `layer` in its JSON. A page re-rendered from an older
+  report shows them too (WHR-1 to WHR-3).
+- `run kubernetes` reports get proven Kubernetes settings: `runAsUser`, `runAsNonRoot` and `capabilities.drop`,
+  `allowPrivilegeEscalation: false`, and `readOnlyRootFilesystem: true` with an `emptyDir` at `/tmp`, each from a
+  rerun on a local kind cluster (WHR-4).
+- A `run docker` report now says what it grades: the image as that run started it, with Docker's defaults where no
+  options were given. A new guide, [Image or runtime?](docs/image-or-runtime.md), shows how to grade the box as you
+  deploy it, or how to tell the two apart with two runs and `compare` (WHR-5).
+- A [GitHub Action](README.md#in-ci) runs `run docker` on an image in CI, installs a release only after verifying its
+  attestation, and fails the job when the score is below `min` (ACT-1 to ACT-3).
+- A pass on SEC-2 or SEC-5 that rests on the kernel refusing access is now unknown when the agent holds a capability
+  that could get past that refusal (TWN-5). Some boxes that read green there before now read unknown.
+- `sandprobe gaps <report.json>` plans what is left to measure, offline: each gap is policy, not applicable, unprovable
+  or bridgeable, with exact totals.
 - A guide for [GKE Agent Sandbox](docs/providers/gke-agent-sandbox.md): `run exec` through `kubectl exec`, from 0.3.8.
   It says what one sandbox made from Google's example showed, and why a NetworkPolicy's dropped traffic reads unproven.
 
