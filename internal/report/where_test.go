@@ -3,10 +3,12 @@ package report_test
 import (
 	"html"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
 	"sandprobe/internal/analysis"
+	"sandprobe/internal/fixtable"
 	"sandprobe/internal/report"
 )
 
@@ -69,5 +71,52 @@ func TestWherePage(t *testing.T) {
 		if strings.Contains(l, "INJECTED") {
 			t.Errorf("report text reached a where line: %s", l)
 		}
+	}
+}
+
+var redRow = regexp.MustCompile(`<li class="row red" id="([^"]+)">(.*?)</li>`)
+
+// WHR-3: every failing row carries exactly its action, its Where text and, only when the platform's snippet proves
+// the check, that snippet's lines, on each platform; chains have no action. WHR-5: no note on an invalid page.
+func TestWhereEveryFailingRow(t *testing.T) {
+	for _, provider := range []string{"docker", "kubernetes", "modal", "exec"} {
+		got := page(t, provider, nil)
+		rows := redRow.FindAllStringSubmatch(got, -1)
+		if len(rows) == 0 {
+			t.Fatalf("%s: no failing rows", provider)
+		}
+		for _, r := range rows {
+			id, body := r[1], r[2]
+			e, ok := fixtable.ForCheck(id)
+			if !ok {
+				if strings.Contains(body, "<b>Where</b>") || strings.Contains(body, "Proven on") {
+					t.Errorf("%s %s: a where line on a row with no action", provider, id)
+				}
+				continue
+			}
+			s, proven := e.Proven[provider]
+			proven = proven && slices.Contains(s.Proves, id)
+			text := e.Where
+			if proven {
+				text = fixtable.LayerSentence(s.Layer)
+			}
+			if want := "<b>Where</b>" + html.EscapeString(e.Title+": "+text) + "</p>"; !strings.Contains(body, want) {
+				t.Errorf("%s %s: lacks %q", provider, id, want)
+			}
+			if strings.Contains(body, "Proven on") != proven {
+				t.Errorf("%s %s: proven lines %v, want %v", provider, id, !proven, proven)
+			}
+			if proven {
+				want := "<b>Proven on " + fixtable.PlatformName(provider) + "</b>" + html.EscapeString(strings.Join(s.Apply, "<br>"))
+				want = strings.ReplaceAll(want, "&lt;br&gt;", "<br>")
+				if !strings.Contains(body, want) {
+					t.Errorf("%s %s: lacks %q", provider, id, want)
+				}
+			}
+		}
+	}
+	invalid := page(t, "docker", func(d *report.Doc) { d.Grade.Valid = false })
+	if strings.Contains(invalid, html.EscapeString(report.DockerNote)) {
+		t.Error("an invalid run docker page carries the run docker sentence")
 	}
 }

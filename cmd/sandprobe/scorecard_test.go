@@ -210,5 +210,9 @@ func TestDockerNote(t *testing.T) {
 		if strings.Contains(sum, report.DockerNote) != tc.want {
 			t.Errorf("%s: run summary has the run docker sentence: %v, want %v", tc.path, !tc.want, tc.want)
 		}
+		d.Grade.Valid = false // an invalid run shows no findings, so no sentence (WHR-5)
+		if sum := strings.Join(strings.Fields(renderResult(d, "", true, termCaps{width: 80})), " "); strings.Contains(sum, report.DockerNote) {
+			t.Errorf("%s: an invalid run's summary has the run docker sentence", tc.path)
+		}
 	}
 }

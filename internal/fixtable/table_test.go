@@ -17,16 +17,27 @@ func TestWhereAndLayers(t *testing.T) {
 		"clean-env":         {"docker": {Image, Runtime}, "modal": {Runtime}},
 		"isolate-processes": {"docker": {Runtime}},
 	}
-	banned := []string{"modal", "docker", "kubernetes", "sprites", "e2b", "daytona", "vercel", "cloudflare", "boat",
-		"baseten", "nitro", "exe.dev", "terms", "-provider", "-platform", "caused", "because"}
+	// WHR-1 gives every sentence exactly: none names a provider, a flag of Sandprobe's or terms, or says why (WHR-2).
+	where := map[string]string{
+		"run-as-user":             "How the box starts: the user and capabilities it runs with. The image can set a default user too.",
+		"no-new-privileges":       "How the box starts: its privilege settings.",
+		"block-network":           "How the box starts: its network, or the platform's network settings.",
+		"protect-home":            "The image (who owns the agent's files) or how the box starts (a read-only root filesystem).",
+		"clean-env":               "The image (an ENV line) or how the box starts (the environment it is given).",
+		"isolate-processes":       "How the box starts: the user its own processes run as.",
+		"remove-credential-files": "The image (a file built in) or how the box starts (a volume or secret mounted in).",
+		"remove-sudo":             "The image: its sudo settings.",
+		"close-host-access":       "How the box starts: what is mounted into it (sockets, devices) and the privileges it runs with.",
+		"cloud-identity":          "How the box starts (its service account and network) or the platform (its metadata service).",
+		"narrow-proxy":            "How the box starts (its proxy settings) or the platform's egress controls.",
+		"reset-storage":           "The platform: what its reset keeps.",
+	}
+	if len(where) != len(Table) {
+		t.Errorf("%d where sentences for %d actions", len(where), len(Table))
+	}
 	for _, e := range Table {
-		if e.Where == "" || !strings.HasSuffix(e.Where, ".") {
-			t.Errorf("%s: no where sentence", e.ID)
-		}
-		for _, b := range banned {
-			if strings.Contains(strings.ToLower(e.Where), b) {
-				t.Errorf("%s: its where names %q", e.ID, b)
-			}
+		if e.Where != where[e.ID] {
+			t.Errorf("%s: where %q, want %q", e.ID, e.Where, where[e.ID])
 		}
 		if len(e.Proven) != len(want[e.ID]) {
 			t.Errorf("%s: snippets for %d platforms, WHR-1 tags %d", e.ID, len(e.Proven), len(want[e.ID]))
