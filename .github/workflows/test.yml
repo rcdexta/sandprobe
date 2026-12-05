@@ -35,6 +35,10 @@ jobs:
           "$RUNNER_TEMP/daytona-sdk/bin/python" -I internal/host/daytona_runtime_test.py
       - name: Managed canary failure and cleanup contracts
         run: bash deploy/canary_test.sh
+      - name: Formatting (gofmt prints nothing)
+        run: test -z "$(gofmt -l . | tee /dev/stderr)"
+      - name: Recipes are POSIX sh (shellcheck)
+        run: shellcheck -s sh recipes/*.sh examples/recipes/*.sh
       - name: Vet all packages
         run: go vet ./...
       - name: Host unit tests

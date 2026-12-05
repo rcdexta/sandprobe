@@ -10,7 +10,6 @@
 
 <!-- The test for each rule, as listed in SPEC.md's Tests table, and what you ran. -->
 
-- [ ] `make test` passes, and `gofmt -l .` prints nothing.
 - [ ] Every new or changed rule has its test.
 
 ## Checklist

@@ -21,7 +21,8 @@ poc: probes
 	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o cmd/sandprobe/pocbin/sandprobe-aux-linux-amd64 ./cmd/sandprobe-aux
 	go build -trimpath -tags poc -o bin/sandprobe-poc ./cmd/sandprobe
 
-test:
+# The tests embed the Linux probes, so make test builds them first.
+test: probes
 	go vet ./... && go test ./...
 
 # Offline SDK contract tests, with the pinned requirements preinstalled in a venv.

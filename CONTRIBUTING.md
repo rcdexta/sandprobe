@@ -3,8 +3,7 @@
 Thanks for helping. Sandprobe makes one promise above all others: **no false passes.** A check passes only on a
 negative proof, and anything that failed quietly is "unknown". Every rule below protects that promise.
 
-[AGENTS.md](AGENTS.md) has the build, the layout and the hard rules, for people and coding agents alike. This page is
-the short version.
+[AGENTS.md](AGENTS.md) has the hard rules, for people and coding agents alike. This page has the rest.
 
 ## Report a false pass
 
@@ -34,12 +33,14 @@ update the provider's page when its behaviour changes.
 You need Go 1.25, and Docker for the fixture tests.
 
 ```sh
-make                                           # the Linux probes, then bin/sandprobe; run it before make test
-make test                                      # go vet ./... && go test ./...
+make                                           # the Linux probes, then bin/sandprobe
+make test                                      # builds the probes, then go vet ./... && go test ./...
 gofmt -l .                                     # must print nothing
 SANDPROBE_FIXTURES=1 go test ./internal/host   # adds the Docker fixture and exec tests
 sh test/probe.sh                               # probe contract tests as root and nobody, without network
 shellcheck -s sh recipes/*.sh examples/recipes/*.sh   # when you change a recipe
+make poc                                       # bin/sandprobe-poc, the Modal proof of concept (-tags poc); never a release
+deploy/canary_test.sh; deploy/eks_test.sh      # the deploy scripts' tests; no cloud account needed
 ```
 
 Every test runs on public data. Saved reports come from `demo/reports` and `test/reports`, which are runs of local
@@ -47,7 +48,8 @@ Docker boxes.
 
 ## Hard rules
 
-The full list is in AGENTS.md. These are the ones a pull request most often meets:
+AGENTS.md has the full list, except spec first (above) and the last one below, which live only here. These are the
+ones a pull request most often meets:
 
 - Never read a secret's value, and never print or log a credential. Provider and tool errors are sanitized before
   they reach any output.

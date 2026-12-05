@@ -353,7 +353,7 @@ goes in an issue: stop, delete the boxes, and report it privately to the provide
 
 ## Contributing
 
-Start with [CONTRIBUTING.md](CONTRIBUTING.md). [AGENTS.md](AGENTS.md) has the build, the layout and the hard rules,
+Start with [CONTRIBUTING.md](CONTRIBUTING.md). [AGENTS.md](AGENTS.md) has the hard rules,
 for people and coding agents alike. A behaviour change starts in [SPEC.md](SPEC.md) under a rule ID, and comes with
 its test. The most useful report you can file is a
 [false pass](https://github.com/summationai/sandprobe/issues/new?template=false-pass.yml): a check that passed when
